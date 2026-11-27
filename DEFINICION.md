@@ -61,7 +61,7 @@ El proyecto inicial usa Godot 4 con renderizador Compatibility y contiene:
 - Un jugador controlable con WASD o flechas, camara que lo sigue y zoom regulable con la rueda del mouse.
 - Un area procedural de chunks de prueba generada a partir de una semilla y campos de ruido en varias escalas, con transiciones de color suaves. El area mide cinco veces mas por lado que la primera version.
 - Capas de dibujo para suelo, paredes traseras, paredes delanteras y techos; las paredes delanteras se elevan 4 tiles por defecto y pueden quedar por encima del jugador.
-- Luz ambiental y sol direccional desde arriba a la izquierda. Las sombras del prototipo son formas proyectadas finitas, no sombras direccionales extendidas.
+- Ciclo solar dia/noche con velocidad ajustable desde F3; a 1x, un ciclo completo dura 6 minutos. La luz direccional proyecta una sombra agrupada por construccion, y la casa incluye una luz puntual calida limitada por las sombras de las paredes.
 - Una casa de prueba con colision, entrada y techo que se vuelve translucido cuando el jugador esta dentro.
 
 Esta base es solo para explorar movimiento, generacion visual, capas e interiores. Todavia no incluye red, guardado persistente, edicion del terreno, inventario ni streaming dinamico: al iniciar genera un area fija de chunks alrededor del origen.

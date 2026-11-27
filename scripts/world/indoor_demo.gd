@@ -14,7 +14,7 @@ const BACK_WALL_COLOR := Color(0.34, 0.29, 0.23)
 const WALL_TOP_COLOR := Color(0.58, 0.47, 0.34)
 const FRONT_WALL_Z_INDEX := 1
 const ROOF_Z_INDEX := 2
-const PROJECTED_SHADOW_COLOR := Color(0.04, 0.05, 0.08, 0.25)
+const POINT_LIGHT_SHADOW_MASK := 2
 
 var roof: Polygon2D
 
@@ -24,22 +24,12 @@ func _ready() -> void:
 	_build_walls()
 	_build_roof()
 	_build_interior_area()
+	_build_interior_light()
 
 
 func _draw() -> void:
 	var half_size := ROOM_SIZE / 2.0
 	var projected_height := _projected_wall_height()
-	var shadow_offset := Vector2.ONE.normalized() * projected_height * 0.75
-	var shadow_half_size := half_size + Vector2(5.0, 5.0)
-	draw_colored_polygon(
-		PackedVector2Array([
-			shadow_offset + Vector2(-shadow_half_size.x, -shadow_half_size.y),
-			shadow_offset + Vector2(shadow_half_size.x, -shadow_half_size.y),
-			shadow_offset + Vector2(shadow_half_size.x, shadow_half_size.y),
-			shadow_offset + Vector2(-shadow_half_size.x, shadow_half_size.y),
-		]),
-		PROJECTED_SHADOW_COLOR
-	)
 
 	draw_rect(
 		Rect2(
@@ -85,6 +75,8 @@ func _draw() -> void:
 
 func _build_walls() -> void:
 	var half_size := ROOM_SIZE / 2.0
+	var projected_height := _projected_wall_height()
+
 	_add_wall(
 		Vector2(0.0, -half_size.y + WALL_THICKNESS / 2.0),
 		Vector2(ROOM_SIZE.x, WALL_THICKNESS)
@@ -97,6 +89,24 @@ func _build_walls() -> void:
 		Vector2(half_size.x - WALL_THICKNESS / 2.0, 0.0),
 		Vector2(WALL_THICKNESS, ROOM_SIZE.y)
 	)
+	_add_light_occluder(PackedVector2Array([
+		Vector2(-half_size.x, -half_size.y - projected_height),
+		Vector2(half_size.x, -half_size.y - projected_height),
+		Vector2(half_size.x, -half_size.y),
+		Vector2(-half_size.x, -half_size.y),
+	]))
+	_add_light_occluder(PackedVector2Array([
+		Vector2(-half_size.x, -half_size.y - projected_height),
+		Vector2(-half_size.x + WALL_THICKNESS, -half_size.y - projected_height),
+		Vector2(-half_size.x + WALL_THICKNESS, half_size.y - projected_height),
+		Vector2(-half_size.x, half_size.y - projected_height),
+	]))
+	_add_light_occluder(PackedVector2Array([
+		Vector2(half_size.x - WALL_THICKNESS, -half_size.y - projected_height),
+		Vector2(half_size.x, -half_size.y - projected_height),
+		Vector2(half_size.x, half_size.y - projected_height),
+		Vector2(half_size.x - WALL_THICKNESS, half_size.y - projected_height),
+	]))
 
 	var segment_width := (ROOM_SIZE.x - DOORWAY_WIDTH) / 2.0
 	var segment_offset := DOORWAY_WIDTH / 2.0 + segment_width / 2.0
@@ -139,6 +149,7 @@ func _add_wall(wall_position: Vector2, wall_size: Vector2, draw_in_front: bool =
 		front_wall.color = WALL_COLOR
 		front_wall.z_index = FRONT_WALL_Z_INDEX
 		add_child(front_wall)
+		_add_light_occluder(front_wall.polygon, wall_position)
 
 		var front_wall_top := Polygon2D.new()
 		front_wall_top.position = wall_position + Vector2(0.0, -projected_height)
@@ -146,6 +157,24 @@ func _add_wall(wall_position: Vector2, wall_size: Vector2, draw_in_front: bool =
 		front_wall_top.color = WALL_TOP_COLOR
 		front_wall_top.z_index = FRONT_WALL_Z_INDEX
 		add_child(front_wall_top)
+
+
+func _add_light_occluder(
+	points: PackedVector2Array,
+	occluder_position: Vector2 = Vector2.ZERO,
+	casts_point_light_shadow: bool = true
+) -> void:
+	var polygon := OccluderPolygon2D.new()
+	polygon.polygon = points
+
+	var occluder := LightOccluder2D.new()
+	occluder.position = occluder_position
+	occluder.occluder = polygon
+	occluder.set_meta("height_tiles", wall_height_tiles)
+	occluder.set_meta("shadow_group_id", get_instance_id())
+	occluder.occluder_light_mask = POINT_LIGHT_SHADOW_MASK if casts_point_light_shadow else 0
+	occluder.add_to_group("directional_shadow_casters")
+	add_child(occluder)
 
 
 func _build_roof() -> void:
@@ -161,6 +190,34 @@ func _build_roof() -> void:
 	roof.z_index = ROOF_Z_INDEX
 	roof.position = Vector2(0.0, -_projected_wall_height())
 	add_child(roof)
+	_add_light_occluder(roof.polygon, roof.position, false)
+
+
+func _build_interior_light() -> void:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+
+	var light_texture := GradientTexture2D.new()
+	light_texture.gradient = gradient
+	light_texture.fill = GradientTexture2D.FILL_RADIAL
+	light_texture.fill_from = Vector2(0.5, 0.5)
+	light_texture.fill_to = Vector2(1.0, 0.5)
+	light_texture.width = 128
+	light_texture.height = 128
+
+	var light := PointLight2D.new()
+	light.name = "InteriorPointLight"
+	light.position = Vector2.ZERO
+	light.texture = light_texture
+	light.texture_scale = 2.0
+	light.color = Color(1.0, 0.72, 0.44)
+	light.energy = 1.5
+	light.height = 0.7
+	light.shadow_enabled = true
+	light.shadow_color = Color(0.02, 0.03, 0.06, 0.65)
+	light.shadow_item_cull_mask = POINT_LIGHT_SHADOW_MASK
+	add_child(light)
 
 
 func _build_interior_area() -> void:
