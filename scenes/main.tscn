@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3 uid="uid://ey7t3thkeaee"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/world/procedural_world.tscn" id="2_world"]
+[ext_resource type="PackedScene" path="res://scenes/world/indoor_demo.tscn" id="3_interior"]
+
+[node name="Main" type="Node2D"]
+y_sort_enabled = true
+
+[node name="ProceduralWorld" parent="." instance=ExtResource("2_world")]
+z_index = -10
+
+[node name="InteriorDemo" parent="." instance=ExtResource("3_interior")]
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(0, 112)
+
+[node name="AmbientLight" type="CanvasModulate" parent="."]
+color = Color(0.76, 0.79, 0.86, 1)
+
+[node name="Sun" type="DirectionalLight2D" parent="."]
+rotation = -0.785398
+color = Color(1, 0.9, 0.72, 1)
+energy = 0.65
+height = 0.8
