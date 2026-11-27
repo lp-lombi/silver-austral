@@ -14,12 +14,14 @@ const BACK_WALL_COLOR := Color(0.34, 0.29, 0.23)
 const WALL_TOP_COLOR := Color(0.58, 0.47, 0.34)
 const FRONT_WALL_Z_INDEX := 1
 const ROOF_Z_INDEX := 2
-const POINT_LIGHT_SHADOW_MASK := 2
+const FIRE_LIGHT_SHADOW_MASK := 4
+const WALL_LIGHT_SHADOW_MASK := 2 | FIRE_LIGHT_SHADOW_MASK
 
 var roof: Polygon2D
 
 
 func _ready() -> void:
+	light_mask = WorldDimensions.ALL_LIGHTS_MASK
 	queue_redraw()
 	_build_walls()
 	_build_roof()
@@ -148,6 +150,7 @@ func _add_wall(wall_position: Vector2, wall_size: Vector2, draw_in_front: bool =
 		])
 		front_wall.color = WALL_COLOR
 		front_wall.z_index = FRONT_WALL_Z_INDEX
+		front_wall.light_mask = WorldDimensions.ALL_LIGHTS_MASK
 		add_child(front_wall)
 		_add_light_occluder(front_wall.polygon, wall_position)
 
@@ -156,13 +159,14 @@ func _add_wall(wall_position: Vector2, wall_size: Vector2, draw_in_front: bool =
 		front_wall_top.polygon = _rectangle_polygon(wall_size)
 		front_wall_top.color = WALL_TOP_COLOR
 		front_wall_top.z_index = FRONT_WALL_Z_INDEX
+		front_wall_top.light_mask = WorldDimensions.ALL_LIGHTS_MASK
 		add_child(front_wall_top)
 
 
 func _add_light_occluder(
 	points: PackedVector2Array,
 	occluder_position: Vector2 = Vector2.ZERO,
-	casts_point_light_shadow: bool = true
+	light_mask: int = WALL_LIGHT_SHADOW_MASK
 ) -> void:
 	var polygon := OccluderPolygon2D.new()
 	polygon.polygon = points
@@ -172,7 +176,7 @@ func _add_light_occluder(
 	occluder.occluder = polygon
 	occluder.set_meta("height_tiles", wall_height_tiles)
 	occluder.set_meta("shadow_group_id", get_instance_id())
-	occluder.occluder_light_mask = POINT_LIGHT_SHADOW_MASK if casts_point_light_shadow else 0
+	occluder.occluder_light_mask = light_mask
 	occluder.add_to_group("directional_shadow_casters")
 	add_child(occluder)
 
@@ -188,9 +192,10 @@ func _build_roof() -> void:
 	])
 	roof.color = ROOF_COLOR
 	roof.z_index = ROOF_Z_INDEX
+	roof.light_mask = WorldDimensions.SUN_LIGHT_MASK
 	roof.position = Vector2(0.0, -_projected_wall_height())
 	add_child(roof)
-	_add_light_occluder(roof.polygon, roof.position, false)
+	_add_light_occluder(roof.polygon, roof.position, FIRE_LIGHT_SHADOW_MASK)
 
 
 func _build_interior_light() -> void:
@@ -214,9 +219,10 @@ func _build_interior_light() -> void:
 	light.color = Color(1.0, 0.72, 0.44)
 	light.energy = 1.5
 	light.height = 0.7
+	light.range_item_cull_mask = WorldDimensions.POINT_LIGHT_MASK
 	light.shadow_enabled = true
 	light.shadow_color = Color(0.02, 0.03, 0.06, 0.65)
-	light.shadow_item_cull_mask = POINT_LIGHT_SHADOW_MASK
+	light.shadow_item_cull_mask = WorldDimensions.POINT_LIGHT_MASK
 	add_child(light)
 
 

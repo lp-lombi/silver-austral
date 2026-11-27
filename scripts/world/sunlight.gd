@@ -2,10 +2,12 @@ extends DirectionalLight2D
 
 const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
 const SHADOW_CASTER_GROUP := "directional_shadow_casters"
+const TREE_SUN_SHADOW_GROUP := "tree_sun_shadow_casters"
 const MAX_SHADOW_LENGTH_TILES := 32.0
 const CYCLE_DURATION_SECONDS := 360.0
 const SOLAR_UPDATE_INTERVAL_SECONDS := 0.1
 const SUN_AZIMUTH_LIMIT := deg_to_rad(60.0)
+const DAYLIGHT_RAMP_END := 0.6
 
 @export_range(0.0, 10.0, 0.1) var cycle_speed_multiplier: float = 1.0
 @export_range(0.1, 0.8, 0.05) var shadow_opacity: float = 0.5
@@ -16,6 +18,8 @@ var _controls_button: Button
 var _controls_panel: VBoxContainer
 var _speed_slider: HSlider
 var _speed_label: Label
+var _time_slider: HSlider
+var _time_label: Label
 var _ambient_light: CanvasModulate
 var _solar_phase := 0.33
 var _daylight_factor := 1.0
@@ -27,6 +31,7 @@ func _ready() -> void:
 	enabled = true
 	shadow_enabled = false
 	height = 0.8
+	range_item_cull_mask = WorldDimensions.SUN_LIGHT_MASK
 	add_to_group("directional_sun")
 	_ambient_light = get_parent().get_node_or_null("AmbientLight") as CanvasModulate
 	if _ambient_light == null:
@@ -80,11 +85,12 @@ func refresh_shadows() -> void:
 		_shadow_layer.remove_child(child)
 		child.queue_free()
 
+	var shadow_direction := global_transform.y.normalized()
+	_update_tree_sun_shadows(shadow_direction)
 	_shadow_layer.visible = _daylight_factor > 0.01
 	if not _shadow_layer.visible:
 		return
 
-	var shadow_direction := global_transform.y.normalized()
 	var casters := get_tree().get_nodes_in_group(SHADOW_CASTER_GROUP)
 	var shadow_groups: Dictionary = {}
 	for node in casters:
@@ -97,6 +103,7 @@ func refresh_shadows() -> void:
 		)
 		var shadow_length := _shadow_length(height_tiles)
 		var shadow_offset := shadow_direction * shadow_length
+
 		var group_id := int(
 			caster.get_meta("shadow_group_id", caster.get_parent().get_instance_id())
 		)
@@ -122,10 +129,34 @@ func refresh_shadows() -> void:
 		if shadow_polygon.size() < 3:
 			continue
 
-		var shadow := Polygon2D.new()
-		shadow.polygon = shadow_polygon
-		shadow.color = Color(0.0, 0.0, 0.0, shadow_opacity * _daylight_factor)
-		_shadow_layer.add_child(shadow)
+		_add_shadow_polygon(shadow_polygon)
+
+
+func _update_tree_sun_shadows(shadow_direction: Vector2) -> void:
+	var active := _daylight_factor > 0.01
+	for node in get_tree().get_nodes_in_group(TREE_SUN_SHADOW_GROUP):
+		var tree := node as Node2D
+		if tree == null:
+			continue
+
+		var height_tiles := float(tree.get_meta("height_tiles", 0.0))
+		tree.call(
+			"update_sun_shadow",
+			shadow_direction,
+			_shadow_length(height_tiles),
+			shadow_opacity * _daylight_factor,
+			active
+		)
+
+
+func _add_shadow_polygon(points: PackedVector2Array) -> void:
+	if points.size() < 3:
+		return
+
+	var shadow := Polygon2D.new()
+	shadow.polygon = points
+	shadow.color = Color(0.0, 0.0, 0.0, shadow_opacity * _daylight_factor)
+	_shadow_layer.add_child(shadow)
 
 
 func _create_cycle_controls() -> void:
@@ -163,6 +194,19 @@ func _create_cycle_controls() -> void:
 	_controls_panel.add_child(_speed_slider)
 	_update_cycle_speed_label()
 
+	_time_label = Label.new()
+	_controls_panel.add_child(_time_label)
+
+	_time_slider = HSlider.new()
+	_time_slider.min_value = 0.0
+	_time_slider.max_value = 24.0
+	_time_slider.step = 0.1
+	_time_slider.set_value_no_signal(_solar_phase * 24.0)
+	_time_slider.custom_minimum_size = Vector2(280.0, 24.0)
+	_time_slider.value_changed.connect(_on_time_changed)
+	_controls_panel.add_child(_time_slider)
+	_update_time_label()
+
 
 func _toggle_cycle_controls() -> void:
 	_controls_panel.visible = not _controls_panel.visible
@@ -178,6 +222,11 @@ func _on_cycle_speed_changed(value: float) -> void:
 	_update_cycle_speed_label()
 
 
+func _on_time_changed(value: float) -> void:
+	_solar_phase = fposmod(value / 24.0, 1.0)
+	_update_solar_state()
+
+
 func _update_cycle_speed_label() -> void:
 	if cycle_speed_multiplier <= 0.0:
 		_speed_label.text = "Velocidad del ciclo: pausado"
@@ -190,10 +239,23 @@ func _update_cycle_speed_label() -> void:
 	]
 
 
+func _update_time_label() -> void:
+	var total_minutes := posmod(roundi(_solar_phase * 1440.0), 1440)
+	var hour := floori(float(total_minutes) / 60.0)
+	var minute := total_minutes % 60
+	_time_label.text = "Hora del dia: %02d:%02d" % [hour, minute]
+	if _time_slider != null:
+		_time_slider.set_value_no_signal(_solar_phase * 24.0)
+
+
 func _update_solar_state(refresh_shadow_geometry: bool = true) -> void:
 	var elevation := sin(TAU * _solar_phase - PI / 2.0)
-	_daylight_factor = clampf(elevation, 0.0, 1.0)
-	sun_altitude_degrees = lerpf(5.0, 80.0, _daylight_factor)
+	var raw_daylight := clampf(elevation, 0.0, 1.0)
+	var light_ramp_progress := clampf(raw_daylight / DAYLIGHT_RAMP_END, 0.0, 1.0)
+	_daylight_factor = light_ramp_progress * light_ramp_progress * (
+		3.0 - 2.0 * light_ramp_progress
+	)
+	sun_altitude_degrees = lerpf(5.0, 80.0, raw_daylight)
 
 	if _daylight_factor > 0.0:
 		var daylight_progress := clampf((_solar_phase - 0.25) / 0.5, 0.0, 1.0)
@@ -206,6 +268,8 @@ func _update_solar_state(refresh_shadow_geometry: bool = true) -> void:
 			Color(0.45, 0.5, 0.62),
 			_daylight_factor
 		)
+	if _time_label != null:
+		_update_time_label()
 	if refresh_shadow_geometry:
 		refresh_shadows()
 

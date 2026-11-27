@@ -1,6 +1,11 @@
 extends CharacterBody2D
 
-@export var move_speed: float = 220.0
+const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
+
+@export var walk_speed: float = 70.0
+@export var run_speed: float = 120.0
+@export var acceleration: float =	 300.0
+@export var friction: float = 900.0
 
 const BODY_COLOR := Color(0.92, 0.78, 0.43)
 const OUTLINE_COLOR := Color(0.16, 0.13, 0.10)
@@ -13,6 +18,7 @@ const ZOOM_STEP := 1.15
 
 
 func _ready() -> void:
+	light_mask = WorldDimensions.ALL_LIGHTS_MASK
 	add_to_group("player")
 
 
@@ -25,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_change_zoom(1.0 / ZOOM_STEP)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
@@ -37,7 +43,10 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		direction.y -= 1.0
 
-	velocity = direction.normalized() * move_speed
+	var current_speed := run_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+	var target_velocity := direction.normalized() * current_speed
+	var response_rate := acceleration if direction != Vector2.ZERO else friction
+	velocity = velocity.move_toward(target_velocity, response_rate * delta)
 	move_and_slide()
 
 

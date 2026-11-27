@@ -58,10 +58,11 @@ Estas son recomendaciones, no decisiones definitivas de infraestructura.
 El proyecto inicial usa Godot 4 con renderizador Compatibility y contiene:
 
 - Una escena principal que instancia mundo, jugador e interior de prueba por separado.
-- Un jugador controlable con WASD o flechas, camara que lo sigue y zoom regulable con la rueda del mouse.
-- Un area procedural de chunks de prueba generada a partir de una semilla y campos de ruido en varias escalas, con transiciones de color suaves. El area mide cinco veces mas por lado que la primera version.
+- Un jugador controlable con WASD o flechas, movimiento con aceleracion y friccion, caminar por defecto y correr manteniendo Shift, camara que lo sigue y zoom regulable con la rueda del mouse.
+- Un area procedural de 7 x 7 chunks de prueba, de 17.920 unidades por lado, generada a partir de la semilla predeterminada 20261127 y campos de ruido en varias escalas. El terreno se muestrea cada 8 unidades, usa ruido de detalle mas fino para definir mejor las transiciones y distribuye arboles con colision sobre tierra firme. Usa `assets/arbol1.png` a escala triple; las sombras solares reutilizan el alfa de la imagen como sprite oscuro, y las luces puntuales usan un oclusor concavo simplificado.
 - Capas de dibujo para suelo, paredes traseras, paredes delanteras y techos; las paredes delanteras se elevan 4 tiles por defecto y pueden quedar por encima del jugador.
-- Ciclo solar dia/noche con velocidad ajustable desde F3; a 1x, un ciclo completo dura 6 minutos. La luz direccional proyecta una sombra agrupada por construccion, y la casa incluye una luz puntual calida limitada por las sombras de las paredes.
+- Construccion de paredes sobre la grilla: clic izquierdo para colocar, R para girar y Shift + clic derecho para quitar. Cada segmento ocupa un tile y tiene 4 tiles de altura; por ahora, las paredes construidas solo duran durante la sesion. El clic derecho coloca fuegos con luz calida parpadeante y sombras bloqueadas por paredes y techos.
+- Ciclo solar dia/noche con velocidad y hora ajustables desde F3; a 1x, un ciclo completo dura 6 minutos. La iluminacion se mantiene mas pareja durante el dia, con transiciones mas marcadas al amanecer y atardecer. La luz direccional proyecta una sombra agrupada por construccion, y la casa incluye una luz puntual calida limitada por las sombras de las paredes. Los techos reciben luz solar, pero no luces puntuales.
 - Una casa de prueba con colision, entrada y techo que se vuelve translucido cuando el jugador esta dentro.
 
 Esta base es solo para explorar movimiento, generacion visual, capas e interiores. Todavia no incluye red, guardado persistente, edicion del terreno, inventario ni streaming dinamico: al iniciar genera un area fija de chunks alrededor del origen.

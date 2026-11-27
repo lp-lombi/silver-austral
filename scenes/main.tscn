@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://ey7t3thkeaee"]
+[gd_scene load_steps=6 format=3 uid="uid://ey7t3thkeaee"]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/world/procedural_world.tscn" id="2_world"]
 [ext_resource type="PackedScene" path="res://scenes/world/indoor_demo.tscn" id="3_interior"]
 [ext_resource type="Script" path="res://scripts/world/sunlight.gd" id="4_sunlight"]
+[ext_resource type="Script" path="res://scripts/world/wall_builder.gd" id="5_wall_builder"]
 
 [node name="Main" type="Node2D"]
 
@@ -21,3 +22,6 @@ color = Color(0.45, 0.5, 0.62, 1)
 [node name="Sun" type="DirectionalLight2D" parent="."]
 rotation = -0.785398
 script = ExtResource("4_sunlight")
+
+[node name="WallBuilder" type="Node2D" parent="."]
+script = ExtResource("5_wall_builder")
