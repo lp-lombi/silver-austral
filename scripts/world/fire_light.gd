@@ -4,6 +4,7 @@ const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
 const FIRE_LIGHT_SHADOW_MASK := 4
 
 var _point_light: PointLight2D
+var _perspective_point_light: PointLight2D
 var _outer_flame: Polygon2D
 var _inner_flame: Polygon2D
 var _elapsed := 0.0
@@ -11,9 +12,17 @@ var _phase := 0.0
 
 
 func _ready() -> void:
+	set_notify_transform(true)
+	z_as_relative = false
+	_update_depth_sort()
 	_phase = float(get_instance_id() % 997) / 997.0 * TAU
 	_create_flame()
 	_create_light()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_update_depth_sort()
 
 
 func _process(delta: float) -> void:
@@ -28,6 +37,8 @@ func _process(delta: float) -> void:
 		sin(_elapsed * 6.0 + _phase) * 2.0,
 		-2.0 + cos(_elapsed * 8.0 + _phase) * 1.5
 	)
+	_perspective_point_light.energy = _point_light.energy
+	_perspective_point_light.position = _point_light.position
 	_outer_flame.scale = Vector2(
 		0.9 + 0.08 * sin(_elapsed * 9.0 + _phase),
 		0.9 + 0.2 * sin(_elapsed * 12.0 + _phase)
@@ -92,3 +103,17 @@ func _create_light() -> void:
 	_point_light.shadow_color = Color(0.02, 0.025, 0.035, 0.7)
 	_point_light.shadow_item_cull_mask = FIRE_LIGHT_SHADOW_MASK
 	add_child(_point_light)
+
+	_perspective_point_light = _point_light.duplicate() as PointLight2D
+	_perspective_point_light.name = "PerspectivePointLight"
+	_perspective_point_light.range_item_cull_mask = (
+		WorldDimensions.PERSPECTIVE_POINT_LIGHT_MASK
+	)
+	_perspective_point_light.shadow_item_cull_mask = (
+		WorldDimensions.PERSPECTIVE_SHADOW_MASK
+	)
+	add_child(_perspective_point_light)
+
+
+func _update_depth_sort() -> void:
+	z_index = WorldDimensions.depth_sort_z_index(global_position.y)

@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
+const PerspectiveLightingShader = preload("res://shaders/perspective_point_light.gdshader")
 
 @export var walk_speed: float = 70.0
 @export var run_speed: float = 120.0
@@ -15,11 +16,24 @@ const MAX_ZOOM := 2.5
 const ZOOM_STEP := 1.15
 
 @onready var camera: Camera2D = $Camera2D
+var _lighting_material: ShaderMaterial
 
 
 func _ready() -> void:
 	light_mask = WorldDimensions.ALL_LIGHTS_MASK
+	z_as_relative = false
+	set_notify_transform(true)
+	_update_depth_sort()
+	_lighting_material = ShaderMaterial.new()
+	_lighting_material.shader = PerspectiveLightingShader
+	_lighting_material.set_shader_parameter("ground_contact_local", Vector2.ZERO)
+	material = _lighting_material
 	add_to_group("player")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_update_depth_sort()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,11 +62,16 @@ func _physics_process(delta: float) -> void:
 	var response_rate := acceleration if direction != Vector2.ZERO else friction
 	velocity = velocity.move_toward(target_velocity, response_rate * delta)
 	move_and_slide()
+	_update_depth_sort()
 
 
 func _change_zoom(multiplier: float) -> void:
 	var new_zoom := clampf(camera.zoom.x * multiplier, MIN_ZOOM, MAX_ZOOM)
 	camera.zoom = Vector2.ONE * new_zoom
+
+
+func _update_depth_sort() -> void:
+	z_index = WorldDimensions.depth_sort_z_index(global_position.y)
 
 
 func _draw() -> void:

@@ -1,8 +1,7 @@
 extends Node2D
 
 const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
-const TreeScript = preload("res://scripts/world/tree.gd")
-const TreeTexture = preload("res://assets/arbol1.png")
+const TreeScene = preload("res://scenes/world/tree.tscn")
 
 @export var world_seed: int = 20261127
 @export_range(0, 4, 1) var chunk_radius: int = 3
@@ -15,16 +14,9 @@ const TREE_GRID_SIZE := 160.0
 const TREE_SPAWN_CHANCE := 0.12
 const TREE_MIN_HEIGHT := -0.12
 const TREE_CLEARANCE_RADIUS := 220.0
-const TREE_ALPHA_THRESHOLD := 0.1
-const TREE_ALPHA_SIMPLIFY_EPSILON := 24.0
 
 
 func _ready() -> void:
-	var tree_shadow_polygons := _build_tree_shadow_polygons()
-	if tree_shadow_polygons.is_empty():
-		push_error("Could not generate shadow silhouettes from assets/arbol1.png.")
-		return
-
 	var continent_noise := FastNoiseLite.new()
 	continent_noise.seed = world_seed
 	continent_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -48,16 +40,14 @@ func _ready() -> void:
 				Vector2i(chunk_x, chunk_y),
 				continent_noise,
 				detail_noise,
-				moisture_noise,
-				tree_shadow_polygons
+				moisture_noise
 			)
 
 func _build_chunk(
 	chunk_coords: Vector2i,
 	continent_noise: FastNoiseLite,
 	detail_noise: FastNoiseLite,
-	moisture_noise: FastNoiseLite,
-	tree_shadow_polygons: Array[PackedVector2Array]
+	moisture_noise: FastNoiseLite
 ) -> void:
 	var image := Image.create(
 		SAMPLES_PER_CHUNK,
@@ -98,8 +88,7 @@ func _build_chunk(
 		chunk_coords,
 		chunk_origin,
 		continent_noise,
-		detail_noise,
-		tree_shadow_polygons
+		detail_noise
 	)
 	add_child(chunk)
 
@@ -109,8 +98,7 @@ func _add_chunk_trees(
 	chunk_coords: Vector2i,
 	chunk_origin: Vector2,
 	continent_noise: FastNoiseLite,
-	detail_noise: FastNoiseLite,
-	tree_shadow_polygons: Array[PackedVector2Array]
+	detail_noise: FastNoiseLite
 ) -> void:
 	var tree_rng := RandomNumberGenerator.new()
 	tree_rng.seed = absi(
@@ -146,64 +134,17 @@ func _add_chunk_trees(
 			if terrain_height < TREE_MIN_HEIGHT:
 				continue
 
-			var tree := StaticBody2D.new()
-			tree.set_script(TreeScript)
+			var tree := TreeScene.instantiate() as StaticBody2D
+			if tree == null:
+				push_error("Tree scene root must be a StaticBody2D.")
+				return
 			tree.name = "Tree_%d_%d" % [
 				roundi(tree_position.x),
 				roundi(tree_position.y),
 			]
 			tree.position = local_position
 			tree.scale = Vector2.ONE * tree_rng.randf_range(0.8, 1.2)
-			tree.set("shadow_polygons", tree_shadow_polygons)
 			chunk.add_child(tree)
-
-
-func _build_tree_shadow_polygons() -> Array[PackedVector2Array]:
-	var tree_image := TreeTexture.get_image()
-	if tree_image.is_empty():
-		push_error("Tree texture has no readable image data.")
-		return []
-
-	var alpha_bitmap := BitMap.new()
-	alpha_bitmap.create_from_image_alpha(tree_image, TREE_ALPHA_THRESHOLD)
-	var opaque_polygons := alpha_bitmap.opaque_to_polygons(
-		Rect2i(0, 0, tree_image.get_width(), tree_image.get_height()),
-		TREE_ALPHA_SIMPLIFY_EPSILON
-	)
-
-	var shadow_polygons: Array[PackedVector2Array] = []
-	var image_size := Vector2(tree_image.get_size())
-	var largest_shadow_polygon := PackedVector2Array()
-	var largest_polygon_area := 0.0
-	for alpha_polygon in opaque_polygons:
-		if alpha_polygon.size() < 3:
-			continue
-
-		var shadow_polygon := PackedVector2Array()
-		for pixel_point in alpha_polygon:
-			shadow_polygon.append(Vector2(
-				(pixel_point.x - image_size.x * 0.5) * WorldDimensions.TREE_ASSET_SCALE,
-				(pixel_point.y - image_size.y) * WorldDimensions.TREE_ASSET_SCALE
-			))
-
-		var polygon_area := _polygon_area(shadow_polygon)
-		if polygon_area > largest_polygon_area:
-			largest_shadow_polygon = shadow_polygon
-			largest_polygon_area = polygon_area
-
-	if largest_shadow_polygon.size() >= 3:
-		shadow_polygons.append(largest_shadow_polygon)
-
-	return shadow_polygons
-
-
-func _polygon_area(points: PackedVector2Array) -> float:
-	var doubled_area := 0.0
-	for index in range(points.size()):
-		var current := points[index]
-		var next := points[(index + 1) % points.size()]
-		doubled_area += current.x * next.y - next.x * current.y
-	return absf(doubled_area) * 0.5
 
 
 func _terrain_color(height: float, moisture: float) -> Color:

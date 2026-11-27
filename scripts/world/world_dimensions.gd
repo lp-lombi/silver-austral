@@ -7,4 +7,14 @@ const ELEVATION_PROJECTION_SCALE := 0.5
 const SUN_LIGHT_MASK := 1
 const POINT_LIGHT_MASK := 2
 const ALL_LIGHTS_MASK := SUN_LIGHT_MASK | POINT_LIGHT_MASK
+const PERSPECTIVE_POINT_LIGHT_MASK := 8
+const PERSPECTIVE_SHADOW_MASK := 16
 const TREE_ASSET_SCALE := 0.3
+const TREE_GROUND_CONTACT_UV := Vector2(0.5, 1.0)
+const DEPTH_SORT_WORLD_UNITS_PER_STEP := 5.0
+const DEPTH_SORT_MAX_Z_INDEX := 4094
+
+
+static func depth_sort_z_index(world_y: float) -> int:
+	var depth_step := roundi(world_y / DEPTH_SORT_WORLD_UNITS_PER_STEP)
+	return clampi(depth_step * 2, -DEPTH_SORT_MAX_Z_INDEX, DEPTH_SORT_MAX_Z_INDEX)

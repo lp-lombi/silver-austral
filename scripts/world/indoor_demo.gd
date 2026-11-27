@@ -15,7 +15,11 @@ const WALL_TOP_COLOR := Color(0.58, 0.47, 0.34)
 const FRONT_WALL_Z_INDEX := 1
 const ROOF_Z_INDEX := 2
 const FIRE_LIGHT_SHADOW_MASK := 4
-const WALL_LIGHT_SHADOW_MASK := 2 | FIRE_LIGHT_SHADOW_MASK
+const WALL_LIGHT_SHADOW_MASK := (
+	WorldDimensions.POINT_LIGHT_MASK
+	| FIRE_LIGHT_SHADOW_MASK
+	| WorldDimensions.PERSPECTIVE_SHADOW_MASK
+)
 
 var roof: Polygon2D
 
@@ -195,7 +199,11 @@ func _build_roof() -> void:
 	roof.light_mask = WorldDimensions.SUN_LIGHT_MASK
 	roof.position = Vector2(0.0, -_projected_wall_height())
 	add_child(roof)
-	_add_light_occluder(roof.polygon, roof.position, FIRE_LIGHT_SHADOW_MASK)
+	_add_light_occluder(
+		roof.polygon,
+		roof.position,
+		FIRE_LIGHT_SHADOW_MASK | WorldDimensions.PERSPECTIVE_SHADOW_MASK
+	)
 
 
 func _build_interior_light() -> void:
@@ -224,6 +232,16 @@ func _build_interior_light() -> void:
 	light.shadow_color = Color(0.02, 0.03, 0.06, 0.65)
 	light.shadow_item_cull_mask = WorldDimensions.POINT_LIGHT_MASK
 	add_child(light)
+
+	var perspective_light := light.duplicate() as PointLight2D
+	perspective_light.name = "PerspectiveInteriorPointLight"
+	perspective_light.range_item_cull_mask = (
+		WorldDimensions.PERSPECTIVE_POINT_LIGHT_MASK
+	)
+	perspective_light.shadow_item_cull_mask = (
+		WorldDimensions.PERSPECTIVE_SHADOW_MASK
+	)
+	add_child(perspective_light)
 
 
 func _build_interior_area() -> void:

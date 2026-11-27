@@ -174,7 +174,11 @@ func _place_wall(cell: Vector2i) -> void:
 	occluder_polygon.polygon = _wall_side_polygon()
 	var occluder := LightOccluder2D.new()
 	occluder.occluder = occluder_polygon
-	occluder.occluder_light_mask = POINT_LIGHT_SHADOW_MASK | FIRE_LIGHT_SHADOW_MASK
+	occluder.occluder_light_mask = (
+		POINT_LIGHT_SHADOW_MASK
+		| FIRE_LIGHT_SHADOW_MASK
+		| WorldDimensions.PERSPECTIVE_SHADOW_MASK
+	)
 	occluder.set_meta(HEIGHT_TILES_META, WorldDimensions.STANDARD_BLOCK_HEIGHT_TILES)
 	occluder.add_to_group("directional_shadow_casters")
 	wall.add_child(occluder)

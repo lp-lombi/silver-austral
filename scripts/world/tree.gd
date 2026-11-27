@@ -1,29 +1,28 @@
-extends StaticBody2D
+@tool
+extends "res://scripts/world/world_object.gd"
 
-const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
 const TreeTexture = preload("res://assets/arbol1.png")
 
 const TREE_HEIGHT_TILES := 12.0
-const FIRE_LIGHT_SHADOW_MASK := 4
 const TREE_SUN_SHADOW_GROUP := "tree_sun_shadow_casters"
-const TREE_SHADOW_VERTICAL_CORRECTION := -3.0
 
-@export var shadow_polygons: Array[PackedVector2Array] = []
-
-var _shadow_pivot: Node2D
-var _shadow_sprite: Sprite2D
+@onready var _shadow_pivot: Node2D = $TreeSunShadow
+@onready var _shadow_sprite: Sprite2D = $TreeSunShadow/ShadowSprite
+@onready var _tree_sprite: Sprite2D = $TreeSprite
 
 
 func _ready() -> void:
+	super._ready()
+	_tree_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shadow_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if Engine.is_editor_hint():
+		return
+
 	collision_layer = 1
 	collision_mask = 1
 	light_mask = WorldDimensions.ALL_LIGHTS_MASK
 	add_to_group(TREE_SUN_SHADOW_GROUP)
 	set_meta("height_tiles", TREE_HEIGHT_TILES * scale.x)
-	_add_sun_shadow_sprite()
-	_add_tree_sprite()
-	_add_trunk_collision()
-	_add_light_occluder()
 
 
 func update_sun_shadow(
@@ -48,72 +47,21 @@ func update_sun_shadow(
 		+ shadow_length / (float(TreeTexture.get_height()) * tree_scale)
 	)
 	_shadow_sprite.scale = Vector2(WorldDimensions.TREE_ASSET_SCALE, projected_scale_y)
-	_shadow_sprite.position = Vector2(
-		-TreeTexture.get_width() * WorldDimensions.TREE_ASSET_SCALE * 0.5,
-		-TreeTexture.get_height() * projected_scale_y
-	)
+	_position_shadow_sprite()
 	_shadow_sprite.self_modulate = Color(1.0, 1.0, 1.0, opacity)
 
 
-func _add_sun_shadow_sprite() -> void:
-	_shadow_pivot = Node2D.new()
-	_shadow_pivot.name = "TreeSunShadow"
-	_shadow_pivot.z_as_relative = false
-	_shadow_pivot.z_index = 1
-	_shadow_pivot.visible = false
-	_shadow_pivot.position.y = TREE_SHADOW_VERTICAL_CORRECTION
-	add_child(_shadow_pivot)
-
-	_shadow_sprite = Sprite2D.new()
-	_shadow_sprite.name = "ShadowSprite"
-	_shadow_sprite.texture = TreeTexture
-	_shadow_sprite.centered = false
-	_shadow_sprite.modulate = Color(0.0, 0.0, 0.0, 1.0)
-	_shadow_sprite.light_mask = 0
-	_shadow_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_shadow_pivot.add_child(_shadow_sprite)
+func _on_ground_contact_changed() -> void:
+	_position_shadow_sprite()
 
 
-func _add_tree_sprite() -> void:
-	var sprite := Sprite2D.new()
-	sprite.name = "TreeSprite"
-	sprite.texture = TreeTexture
-	sprite.centered = false
-	sprite.z_as_relative = false
-	sprite.z_index = 1
-	sprite.position = Vector2(
-		-TreeTexture.get_width() * WorldDimensions.TREE_ASSET_SCALE * 0.5,
-		-TreeTexture.get_height() * WorldDimensions.TREE_ASSET_SCALE
-	)
-	sprite.scale = Vector2.ONE * WorldDimensions.TREE_ASSET_SCALE
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	sprite.light_mask = WorldDimensions.ALL_LIGHTS_MASK
-	add_child(sprite)
-
-
-func _add_trunk_collision() -> void:
-	var collision_shape := CollisionShape2D.new()
-	var trunk_shape := CircleShape2D.new()
-	trunk_shape.radius = 5.0
-	collision_shape.shape = trunk_shape
-	add_child(collision_shape)
-
-
-func _add_light_occluder() -> void:
-	if shadow_polygons.is_empty():
-		push_error("Tree requires alpha-derived shadow polygons.")
+func _position_shadow_sprite() -> void:
+	var shadow_sprite := get_node_or_null("TreeSunShadow/ShadowSprite") as Sprite2D
+	if shadow_sprite == null:
 		return
 
-	for shadow_polygon in shadow_polygons:
-		if shadow_polygon.size() < 3:
-			continue
-
-		var occluder_polygon := OccluderPolygon2D.new()
-		occluder_polygon.polygon = shadow_polygon
-
-		var occluder := LightOccluder2D.new()
-		occluder.occluder = occluder_polygon
-		occluder.occluder_light_mask = (
-			WorldDimensions.POINT_LIGHT_MASK | FIRE_LIGHT_SHADOW_MASK
-		)
-		add_child(occluder)
+	var contact_px := ground_contact_uv * Vector2(TreeTexture.get_size())
+	shadow_sprite.position = Vector2(
+		-contact_px.x * WorldDimensions.TREE_ASSET_SCALE,
+		-contact_px.y * shadow_sprite.scale.y
+	)
