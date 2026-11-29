@@ -81,6 +81,8 @@ func _build_chunk(
 	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	surface.centered = false
 	surface.scale = Vector2.ONE * SAMPLE_STRIDE
+	surface.z_as_relative = false
+	surface.z_index = WorldDimensions.WORLD_BACKGROUND_Z_INDEX
 	surface.light_mask = WorldDimensions.ALL_LIGHTS_MASK
 	chunk.add_child(surface)
 	_add_chunk_trees(

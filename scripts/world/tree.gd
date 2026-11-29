@@ -36,6 +36,8 @@ func update_sun_shadow(
 
 	_shadow_pivot.visible = active
 	if not active:
+		_tree_sprite.z_as_relative = true
+		_tree_sprite.z_index = 1
 		return
 
 	var local_direction := global_transform.basis_xform_inv(shadow_direction).normalized()
@@ -47,6 +49,18 @@ func update_sun_shadow(
 		+ shadow_length / (float(TreeTexture.get_height()) * tree_scale)
 	)
 	_shadow_sprite.scale = Vector2(WorldDimensions.TREE_ASSET_SCALE, projected_scale_y)
+	var shadow_extent := (
+		shadow_length
+		+ float(TreeTexture.get_height())
+			* WorldDimensions.TREE_ASSET_SCALE
+			* tree_scale
+	)
+	var shadow_end_y := global_position.y + shadow_direction.y * shadow_extent
+	_shadow_pivot.z_index = (
+		WorldDimensions.depth_sort_z_index(maxf(global_position.y, shadow_end_y)) + 1
+	)
+	_tree_sprite.z_as_relative = false
+	_tree_sprite.z_index = _shadow_pivot.z_index + 1
 	_position_shadow_sprite()
 	_shadow_sprite.self_modulate = Color(1.0, 1.0, 1.0, opacity)
 

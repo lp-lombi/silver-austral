@@ -39,7 +39,7 @@ func _ready() -> void:
 
 	_shadow_layer = Node2D.new()
 	_shadow_layer.name = "ProjectedShadows"
-	_shadow_layer.z_index = 1
+	_shadow_layer.z_as_relative = false
 	get_parent().call_deferred("add_child", _shadow_layer)
 
 	get_tree().node_added.connect(_on_node_added)
@@ -156,6 +156,11 @@ func _add_shadow_polygon(points: PackedVector2Array) -> void:
 	var shadow := Polygon2D.new()
 	shadow.polygon = points
 	shadow.color = Color(0.0, 0.0, 0.0, shadow_opacity * _daylight_factor)
+	shadow.z_as_relative = false
+	var max_world_y := points[0].y
+	for point in points:
+		max_world_y = maxf(max_world_y, point.y)
+	shadow.z_index = WorldDimensions.depth_sort_z_index(max_world_y) + 1
 	_shadow_layer.add_child(shadow)
 
 
