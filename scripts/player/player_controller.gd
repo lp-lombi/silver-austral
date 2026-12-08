@@ -1,39 +1,19 @@
-extends CharacterBody2D
+extends CharacterBody3D
 
-const WorldDimensions = preload("res://scripts/world/world_dimensions.gd")
-const PerspectiveLightingShader = preload("res://shaders/perspective_point_light.gdshader")
+@export var walk_speed: float = 6.0
+@export var run_speed: float = 10.0
+@export var acceleration: float = 24.0
+@export var friction: float = 32.0
 
-@export var walk_speed: float = 70.0
-@export var run_speed: float = 120.0
-@export var acceleration: float =	 300.0
-@export var friction: float = 900.0
+const MIN_CAMERA_FOV := 30.0
+const MAX_CAMERA_FOV := 70.0
+const ZOOM_STEP := 0.9
 
-const BODY_COLOR := Color(0.92, 0.78, 0.43)
-const OUTLINE_COLOR := Color(0.16, 0.13, 0.10)
-const SHADOW_COLOR := Color(0.03, 0.04, 0.06, 0.28)
-const MIN_ZOOM := 0.4
-const MAX_ZOOM := 2.5
-const ZOOM_STEP := 1.15
-
-@onready var camera: Camera2D = $Camera2D
-var _lighting_material: ShaderMaterial
+@onready var camera: Camera3D = $Camera3D
 
 
 func _ready() -> void:
-	light_mask = WorldDimensions.ALL_LIGHTS_MASK
-	z_as_relative = false
-	set_notify_transform(true)
-	_update_depth_sort()
-	_lighting_material = ShaderMaterial.new()
-	_lighting_material.shader = PerspectiveLightingShader
-	_lighting_material.set_shader_parameter("ground_contact_local", Vector2.ZERO)
-	material = _lighting_material
 	add_to_group("player")
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED:
-		_update_depth_sort()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,45 +26,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var direction := Vector2.ZERO
-
+	var direction := Vector3.ZERO
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		direction.x += 1.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		direction.x -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		direction.y += 1.0
+		direction.z += 1.0
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		direction.y -= 1.0
+		direction.z -= 1.0
 
 	var current_speed := run_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+	var response_rate := acceleration if direction != Vector3.ZERO else friction
 	var target_velocity := direction.normalized() * current_speed
-	var response_rate := acceleration if direction != Vector2.ZERO else friction
-	velocity = velocity.move_toward(target_velocity, response_rate * delta)
+	velocity.x = move_toward(velocity.x, target_velocity.x, response_rate * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, response_rate * delta)
+	velocity.y = 0.0
 	move_and_slide()
-	_update_depth_sort()
 
 
 func _change_zoom(multiplier: float) -> void:
-	var new_zoom := clampf(camera.zoom.x * multiplier, MIN_ZOOM, MAX_ZOOM)
-	camera.zoom = Vector2.ONE * new_zoom
-
-
-func _update_depth_sort() -> void:
-	z_index = WorldDimensions.depth_sort_z_index(global_position.y)
-
-
-func _draw() -> void:
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(-8.0, 7.0),
-			Vector2(-2.0, 4.0),
-			Vector2(7.0, 5.0),
-			Vector2(14.0, 9.0),
-			Vector2(8.0, 12.0),
-			Vector2(-3.0, 11.0),
-		]),
-		SHADOW_COLOR
-	)
-	draw_circle(Vector2.ZERO, 10.0, BODY_COLOR)
-	draw_arc(Vector2.ZERO, 10.0, 0.0, TAU, 24, OUTLINE_COLOR, 1.5)
+	camera.fov = clampf(camera.fov * multiplier, MIN_CAMERA_FOV, MAX_CAMERA_FOV)

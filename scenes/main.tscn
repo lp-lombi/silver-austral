@@ -1,27 +1,50 @@
-[gd_scene load_steps=6 format=3 uid="uid://ey7t3thkeaee"]
+[gd_scene load_steps=10 format=3 uid="uid://ey7t3thkeaee"]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/world/procedural_world.tscn" id="2_world"]
-[ext_resource type="PackedScene" path="res://scenes/world/indoor_demo.tscn" id="3_interior"]
-[ext_resource type="Script" path="res://scripts/world/sunlight.gd" id="4_sunlight"]
-[ext_resource type="Script" path="res://scripts/world/wall_builder.gd" id="5_wall_builder"]
+[ext_resource type="PackedScene" uid="uid://t4siy61d3x2e" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://cvhhsfgkf47qr" path="res://scenes/world/procedural_world.tscn" id="2_world"]
+[ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="3_day_night"]
+[ext_resource type="PackedScene" path="res://scenes/world/indoor_demo.tscn" id="4_indoor"]
+[ext_resource type="Script" path="res://scripts/items/hammer.gd" id="5_hammer"]
+[ext_resource type="Script" path="res://scripts/world/dev_view.gd" id="6_dev_view"]
+[ext_resource type="Script" path="res://scripts/world/game_menu.gd" id="7_game_menu"]
+[ext_resource type="Script" path="res://scripts/world/scenario_editor.gd" id="8_scenario_editor"]
 
-[node name="Main" type="Node2D"]
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 1
+background_color = Color(0.52, 0.68, 0.78, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.82, 0.86, 1)
+ambient_light_energy = 0.7
 
-[node name="ProceduralWorld" parent="." instance=ExtResource("2_world")]
-z_index = -10
+[node name="Main" type="Node3D"]
 
-[node name="InteriorDemo" parent="." instance=ExtResource("3_interior")]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." groups=["gameplay"]]
+environment = SubResource("Environment_world")
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
-position = Vector2(0, 112)
+[node name="DirectionalLight" type="DirectionalLight3D" parent="." groups=["gameplay"]]
+transform = Transform3D(0.906308, 0.346189, -0.242404, 0, 0.573576, 0.819152, 0.422618, -0.742404, 0.519837, 0, 0, 0)
+light_energy = 1.15
+shadow_enabled = true
+script = ExtResource("3_day_night")
 
-[node name="AmbientLight" type="CanvasModulate" parent="."]
-color = Color(0.45, 0.5, 0.62, 1)
+[node name="ProceduralWorld" parent="." groups=["gameplay"] instance=ExtResource("2_world")]
 
-[node name="Sun" type="DirectionalLight2D" parent="."]
-rotation = -0.785398
-script = ExtResource("4_sunlight")
+[node name="IndoorDemo" parent="." groups=["gameplay"] instance=ExtResource("4_indoor")]
 
-[node name="WallBuilder" type="Node2D" parent="."]
-script = ExtResource("5_wall_builder")
+[node name="Player" parent="." groups=["gameplay"] instance=ExtResource("1_player")]
+
+[node name="Hammer" type="Node3D" parent="." groups=["gameplay"]]
+script = ExtResource("5_hammer")
+
+[node name="DevView" type="CanvasLayer" parent="." groups=["gameplay"]]
+script = ExtResource("6_dev_view")
+
+[node name="ScenarioEditor" type="Node3D" parent="." groups=["gameplay"]]
+script = ExtResource("8_scenario_editor")
+
+[node name="Camera3D" type="Camera3D" parent="ScenarioEditor"]
+transform = Transform3D(1, 0, 0, 0, 0.422618, 0.906308, 0, -0.906308, 0.422618, 0, 24, 11)
+fov = 45.0
+
+[node name="GameMenu" type="CanvasLayer" parent="."]
+script = ExtResource("7_game_menu")

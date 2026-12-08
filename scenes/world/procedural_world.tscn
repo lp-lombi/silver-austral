@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://cvhhsfgkf47qr"]
 
 [ext_resource type="Script" path="res://scripts/world/procedural_world.gd" id="1_generator"]
+[ext_resource type="PackedScene" uid="uid://cb36w623b743k" path="res://scenes/world/tree.tscn" id="2_tree"]
 
-[node name="ProceduralWorld" type="Node2D"]
+[node name="ProceduralWorld" type="Node3D"]
 script = ExtResource("1_generator")
+world_seed = 20253297
+tree_scene = ExtResource("2_tree")

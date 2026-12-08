@@ -1,66 +1,13 @@
-[gd_scene load_steps=9 format=3 uid="uid://cb36w623b743k"]
+[gd_scene load_steps=2 format=3 uid="uid://cb36w623b743k"]
 
-[ext_resource type="Script" path="res://scripts/world/tree.gd" id="1_tree"]
-[ext_resource type="Texture2D" uid="uid://dl6jenlcxnrym" path="res://assets/arbol1.png" id="2_texture"]
-[ext_resource type="Shader" path="res://shaders/perspective_point_light.gdshader" id="3_lcx5b"]
-[ext_resource type="Texture2D" uid="uid://v0c2wfypg2cm" path="res://assets/arbol1_n.png" id="3_normal"]
+[sub_resource type="CylinderShape3D" id="CylinderShape_trunk"]
+height = 1.9
+radius = 0.21
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_fsk4e"]
-shader = ExtResource("3_lcx5b")
-shader_parameter/ground_contact_local = Vector2(248.32, 496.64)
+[node name="Tree" type="StaticBody3D" groups=["world_trees"]]
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_tree"]
-diffuse_texture = ExtResource("2_texture")
-normal_texture = ExtResource("3_normal")
+[node name="TrunkCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CylinderShape_trunk")
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_trunk"]
-radius = 5.0
-
-[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_vn4x3"]
-polygon = PackedVector2Array(3.33347, -4.9888, 2.82841, -5.29149, 2.29612, -5.54326, 1.74171, -5.74164, 1.17056, -5.88469, 0.588104, -5.97107, 2.28882e-05, -6, -0.588066, -5.97107, -1.17051, -5.88469, -1.74168, -5.74164, -2.2961, -5.54326, -2.82838, -5.29152, -3.33342, -4.98882, -3.80636, -4.63806, -4.24264, -4.24265, -4.63806, -3.80635, -4.98882, -3.33339, -5.29153, -2.82838, -5.54327, -2.2961, -5.74164, -1.7417, -5.8847, -1.17052, -5.9711, -0.588104, -6, 0, -5.9711, 0.58812, -5.8847, 1.17055, -5.84225, 1.34004, 3.804, 1.608, 3.68151, -4.73064)
-
-[node name="Tree" type="StaticBody2D"]
-light_mask = 3
-z_as_relative = false
-script = ExtResource("1_tree")
-occluder_source_sprite_path = NodePath("TreeSprite")
-light_occluder_path = NodePath("TreeLightOccluder")
-ground_contact_uv = Vector2(0.485, 0.97)
-generate_occluder_from_alpha = false
-occluder_alpha_threshold = 1.0
-occluder_simplify_epsilon = 64.0
-auto_occluder_light_mask = 0
-
-[node name="TreeSunShadow" type="Node2D" parent="."]
-visible = false
-z_index = 1
-z_as_relative = false
-position = Vector2(0, -3)
-
-[node name="ShadowSprite" type="Sprite2D" parent="TreeSunShadow"]
-modulate = Color(0, 0, 0, 1)
-light_mask = 0
-texture_filter = 2
-position = Vector2(-74.496, -148.992)
-scale = Vector2(0.3, 0.3)
-texture = ExtResource("2_texture")
-centered = false
-
-[node name="TreeSprite" type="Sprite2D" parent="."]
-light_mask = 9
-z_index = 1
-texture_filter = 2
-material = SubResource("ShaderMaterial_fsk4e")
-position = Vector2(-74.496, -148.992)
-scale = Vector2(0.3, 0.3)
-texture = SubResource("CanvasTexture_tree")
-centered = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_trunk")
-
-[node name="TreeLightOccluder" type="LightOccluder2D" parent="."]
-occluder = SubResource("OccluderPolygon2D_vn4x3")
-occluder_light_mask = 6
-
-[node name="GroundContact" type="Marker2D" parent="."]
+[node name="TreeVisual" type="MeshInstance3D" parent="."]
